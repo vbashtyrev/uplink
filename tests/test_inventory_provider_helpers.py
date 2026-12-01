@@ -52,7 +52,38 @@ def test_device_iface_map_expands_with_netbox_relations():
     report = {'complete': [{'provider': 'Ertelecom', 'device': 'MSK-M9-MX204-2', 'interface': 'et-0/0/3'}]}
     mapping = device_iface_provider_map_from_inventory(report, netbox_relations=relations)
     assert mapping['MSK-M9-MX204-2', 'ae3.0'] == 'Ertelecom'
-    assert mapping['MSK-M9-MX204-2', 'et-0/0/3'] == 'Ertelecom'
+    assert ('MSK-M9-MX204-2', 'et-0/0/3') not in mapping
+    assert ('MSK-M9-MX204-2', 'ae3') not in mapping
+
+def test_expand_provider_map_dotless_vlan_child_yields_cable_only():
+    relations = {
+        'member_to_aggregate': {},
+        'parent_children': {('WAW-EQX-7280QR-2', 'ethernet34/1'): {'vlan4092'}},
+        'display_names': {
+            ('WAW-EQX-7280QR-2', 'ethernet34/1'): 'Ethernet34/1',
+            ('WAW-EQX-7280QR-2', 'vlan4092'): 'vlan4092',
+        },
+    }
+    inventory_map = {('WAW-EQX-7280QR-2', 'ethernet34/1'): 'Fiord'}
+    expanded = expand_provider_map_for_netbox(inventory_map, relations)
+    assert expanded['WAW-EQX-7280QR-2', 'ethernet34/1'] == 'Fiord'
+    assert ('WAW-EQX-7280QR-2', 'vlan4092') not in expanded
+
+def test_expand_provider_map_lag_member_yields_logical_only():
+    relations = {
+        'member_to_aggregate': {('FRN-MX-1', 'et-0/0/3'): 'ae5'},
+        'parent_children': {('FRN-MX-1', 'ae5'): {'ae5.0'}},
+        'display_names': {
+            ('FRN-MX-1', 'et-0/0/3'): 'et-0/0/3',
+            ('FRN-MX-1', 'ae5'): 'ae5',
+            ('FRN-MX-1', 'ae5.0'): 'ae5.0',
+        },
+    }
+    inventory_map = {('FRN-MX-1', 'et-0/0/3'): 'Hurricane'}
+    expanded = expand_provider_map_for_netbox(inventory_map, relations)
+    assert expanded['FRN-MX-1', 'ae5.0'] == 'Hurricane'
+    assert ('FRN-MX-1', 'et-0/0/3') not in expanded
+    assert ('FRN-MX-1', 'ae5') not in expanded
 
 def test_provider_metadata_snapshot_helpers():
     report = {'provider_slo_percent': {'Cogent': 99.9}, 'provider_limits_gbps': {'Cogent': 10}, 'provider_slo_read': 'ok', 'provider_limits_read': 'ok'}

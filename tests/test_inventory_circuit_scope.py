@@ -240,7 +240,8 @@ def test_physical_iface_maps_to_logical_via_netbox_relations():
     report = {'complete': [{'provider': 'Hurricane', 'device': 'FRN-MX-1', 'interface': 'et-0/0/3', 'circuit_id': 'CKT-1'}]}
     mapping = inv.device_iface_provider_map_from_inventory(report, netbox_relations=relations)
     assert mapping['FRN-MX-1', 'ae5.0'] == 'Hurricane'
-    assert mapping['FRN-MX-1', 'et-0/0/3'] == 'Hurricane'
+    assert ('FRN-MX-1', 'et-0/0/3') not in mapping
+    assert ('FRN-MX-1', 'ae5') not in mapping
 
 def test_netbox_relations_skips_nonzero_units_when_unit0_missing():
     """LAG children ae5.1/ae5.32767 without ae5.0 must not map to dotted units."""
@@ -261,8 +262,8 @@ def test_netbox_relations_picks_single_logical_unit_not_all_children():
     relations = {'member_to_aggregate': {}, 'parent_children': {('FRN-MX-1', 'ae5'): {'ae5.0', 'ae5.1', 'ae5.32767'}}, 'display_names': {('FRN-MX-1', 'ae5'): 'ae5', ('FRN-MX-1', 'ae5.0'): 'ae5.0', ('FRN-MX-1', 'ae5.1'): 'ae5.1', ('FRN-MX-1', 'ae5.32767'): 'ae5.32767'}}
     report = {'complete': [{'provider': 'Hurricane', 'device': 'FRN-MX-1', 'interface': 'ae5', 'circuit_id': 'CKT-1'}]}
     mapping = inv.device_iface_provider_map_from_inventory(report, netbox_relations=relations)
-    assert mapping['FRN-MX-1', 'ae5'] == 'Hurricane'
     assert mapping['FRN-MX-1', 'ae5.0'] == 'Hurricane'
+    assert ('FRN-MX-1', 'ae5') not in mapping
     assert ('FRN-MX-1', 'ae5.1') not in mapping
     assert ('FRN-MX-1', 'ae5.32767') not in mapping
 

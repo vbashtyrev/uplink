@@ -1476,20 +1476,26 @@ def _inventory_alias_ifaces_netbox(dev_name, inv_iface, netbox_relations):
 
 
 def expand_provider_map_for_netbox(inventory_map, netbox_relations, debug=False):
-    """Map inventory interfaces to related NetBox names (LAG/logical units)."""
+    """Map each inventory circuit to a single Zabbix-facing interface name."""
     result = {}
     substituted = []
     for (dev_name, inv_iface), provider in inventory_map.items():
         if not dev_name or not inv_iface or not provider:
             continue
         inv_iface_norm = _normalize_iface_name(inv_iface)
-        alias_ifaces = _inventory_alias_ifaces_netbox(dev_name, inv_iface_norm, netbox_relations)
-        for alias in alias_ifaces:
-            key = _normalize_map_key(dev_name, alias)
-            if key not in result:
-                result[key] = provider
-            if debug and alias != inv_iface_norm:
-                substituted.append((dev_name, inv_iface_norm, alias, provider))
+        zabbix_iface = _zabbix_iface_from_inventory_iface(
+            dev_name,
+            inv_iface,
+            netbox_relations=netbox_relations,
+        )
+        if not zabbix_iface:
+            continue
+        zabbix_norm = _normalize_iface_name(zabbix_iface)
+        key = _normalize_map_key(dev_name, zabbix_norm)
+        if key not in result:
+            result[key] = provider
+        if debug and zabbix_norm != inv_iface_norm:
+            substituted.append((dev_name, inv_iface_norm, zabbix_norm, provider))
     if debug and substituted:
         for dev_name, inv_iface, logical, provider in substituted:
             print(
